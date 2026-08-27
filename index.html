@@ -1,787 +1,1510 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Sosyal Medya Analiz Aracı</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-    <style>
-        :root {
-            --glass-bg: rgba(255, 255, 255, 0.85);
-            --glass-border: rgba(255, 255, 255, 0.6);
-            --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
-            --primary-color: #007AFF;
-            --danger-color: #FF3B30;
-            --success-color: #34C759;
-            --warning-bg: rgba(255, 204, 0, 0.15);
-            --text-main: #1d1d1f;
-            --text-secondary: #86868b;
-        }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>137 Studio - İş Takip Sistemi</title>
+  
+  <link rel="icon" type="image/png" href="https://pngup.com/ec43/logo1.png">
+  <link rel="manifest" href="data:application/json;base64,ewogICJuYW1lIjogIjEzNyBTdHVkaW8gxZ9zIFNpc3RlbWkiLAogICJzaG9ydF9uYW1lIjogIjEzN1N0dWRpbyIsCiAgInN0YXJ0X3VybCI6ICIuIiwKICAiZGlzcGxheSI6ICJzdGFuZGFsb25lIiwKICAiYmFja2dyb3VuZF9jb2xvciI6ICIjMGExYTM2IiwKICAidGhlbWVfY29sb3IiOiAiIzBhMWEzNiIKfQ==">
+  <meta name="theme-color" content="#0a1a36">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/locales/tr.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
-        * { box-sizing: border-box; }
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
 
-        body {
-            margin: 0;
-            /* DÜZELTME BURADA YAPILDI: padding-top 20px'den 80px'e çıkarıldı.
-               Böylece yukarıda duran dil butonu için yer açıldı. */
-            padding: 80px 15px 40px 15px; 
-            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
-            background: linear-gradient(135deg, #f6d365 0%, #fda085 100%);
-            min-height: 100vh;
-            color: var(--text-main);
-            display: flex;
-            justify-content: center;
-            align-items: flex-start;
-        }
+  <style>
+    :root {
+      --bg-color: #f4f7fc;
+      --navy: #0a1a36;
+      --navy-light: #162a4d;
+      --accent: #2563eb;
+      --white: #ffffff;
+      --text: #334155;
+      --border: #e2e8f0;
+    }
 
-        /* Arkaplan Efektleri */
-        .blob {
-            position: fixed;
-            border-radius: 50%;
-            filter: blur(60px);
-            z-index: -1;
-        }
-        .blob-1 { top: -10%; left: -10%; width: 300px; height: 300px; background: rgba(255, 255, 255, 0.4); }
-        .blob-2 { bottom: -10%; right: -10%; width: 300px; height: 300px; background: rgba(0, 122, 255, 0.2); }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background-color: var(--bg-color); color: var(--text); min-height: 100vh; overflow-x: hidden; }
 
-        .container {
-            width: 100%;
-            max-width: 800px;
-            padding-bottom: 50px;
-            position: relative;
-        }
+    .brand-container { display: flex; align-items: center; gap: 10px; }
+    .app-logo { 
+      height: 42px; 
+      width: auto; 
+      object-fit: contain;
+      filter: brightness(0) invert(1);
+    }
 
-        /* Dil Seçici */
-        .lang-selector-container {
-            position: absolute;
-            top: -60px; /* Konumu korundu, body padding sayesinde artık görünüyor */
-            right: 0;
-            z-index: 10;
-        }
+    #login-screen {
+      display: flex; justify-content: center; align-items: center; min-height: 100vh; background: var(--navy); padding: 15px;
+    }
+    .login-card {
+      background: var(--white); padding: 2rem 1.5rem; border-radius: 12px; width: 100%; max-width: 420px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2); text-align: center;
+    }
+    .login-card .brand-container { 
+      justify-content: center; 
+      margin-bottom: 1.5rem; 
+      background: var(--navy);
+      padding: 10px;
+      border-radius: 8px;
+    }
+    .login-tabs { display: flex; gap: 8px; margin-bottom: 15px; }
+    .login-tabs button { background: #e2e8f0; color: var(--navy); border: none; padding: 10px; border-radius: 6px; cursor: pointer; font-weight: bold; flex: 1; font-size: 14px; }
+    .login-tabs button.active { background: var(--navy); color: var(--white); }
 
-        .lang-select {
-            background: rgba(255, 255, 255, 0.6);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.5);
-            border-radius: 20px;
-            padding: 8px 12px;
-            font-size: 13px;
-            font-weight: 600;
-            color: var(--text-main);
-            outline: none;
-            cursor: pointer;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
-        }
+    .remember-me {
+      display: flex; align-items: center; gap: 8px; margin: 12px 0 18px 0; font-size: 14px; color: #64748b; cursor: pointer; text-align: left;
+    }
+    .remember-me input { width: 18px; height: 18px; margin: 0; cursor: pointer; }
 
-        /* Glass Kart */
-        .glass-card {
-            background: var(--glass-bg);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border-radius: 24px;
-            border: 1px solid var(--glass-border);
-            box-shadow: var(--glass-shadow);
-            padding: 30px;
-            margin-bottom: 20px;
-            transition: all 0.3s ease;
-        }
+    input, select, textarea, button {
+      width: 100%; padding: 12px; margin: 6px 0; border: 1px solid var(--border); border-radius: 8px; font-size: 15px; outline: none;
+    }
+    textarea { resize: vertical; min-height: 80px; }
+    button { background: var(--navy); color: var(--white); border: none; font-weight: bold; cursor: pointer; transition: 0.2s; -webkit-appearance: none; }
+    button:active { transform: scale(0.98); }
+    
+    #app { display: none; }
+    header {
+      background: var(--navy); color: var(--white); padding: 1rem 1.2rem;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    }
+    nav { display: flex; gap: 6px; width: 100%; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+    nav::-webkit-scrollbar { display: none; }
+    nav button { background: transparent; border: 1px solid rgba(255,255,255,0.3); width: auto; padding: 8px 14px; white-space: nowrap; font-size: 13px; border-radius: 20px; }
+    nav button.active, nav button:hover { background: var(--white); color: var(--navy); border-color: var(--white); }
 
-        /* Instagram Gradient Text Class */
-        .insta-text {
-            background: -webkit-linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            display: inline-block;
-        }
+    .header-user-info { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 4px; font-size: 14px; gap: 8px; }
 
-        h1 {
-            font-size: 28px;
-            font-weight: 800;
-            margin: 0 0 10px 0;
-            text-align: center;
-        }
+    .container { padding: 1rem; max-width: 1400px; margin: 0 auto; }
+    .page { display: none; }
+    .page.active { display: block; }
 
-        /* Rehber Alanı */
-        .guide-box {
-            background: rgba(255,255,255,0.5);
-            border-radius: 16px;
-            padding: 15px;
-            margin-bottom: 20px;
-            font-size: 13px;
-            line-height: 1.6;
-        }
-        .guide-title {
-            font-weight: 800;
-            margin-bottom: 10px;
-            font-size: 15px;
-        }
-        .guide-step {
-            display: block;
-            margin-bottom: 8px;
-            padding-left: 10px;
-            border-left: 3px solid #bc1888; /* Instagram moru */
-        }
+    .pwa-fixed-wrapper {
+      position: fixed; bottom: 15px; right: 15px; z-index: 999;
+      display: flex; align-items: center; background: var(--accent); color: var(--white);
+      border-radius: 30px; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4); padding: 2px;
+    }
+    .pwa-fixed-btn {
+      background: transparent; border: none; padding: 8px 12px; font-weight: bold; cursor: pointer; color: white;
+      display: flex; align-items: center; gap: 6px; font-size: 12px; width: auto; margin: 0;
+    }
+    .pwa-close-btn {
+      background: rgba(255,255,255,0.2); border: none; border-radius: 50%; width: 22px; height: 22px;
+      color: white; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      margin-right: 4px; font-size: 11px; width: auto; padding: 0;
+    }
 
-        /* Uyarı Notu */
-        .note-box {
-            background: var(--warning-bg);
-            border: 1px solid rgba(255, 204, 0, 0.3);
-            color: #8a6d00;
-            padding: 15px;
-            border-radius: 12px;
-            font-size: 13px;
-            margin-bottom: 25px;
-            display: flex;
-            align-items: flex-start;
-            gap: 10px;
-        }
+    .kanban-board { 
+      display: flex; gap: 15px; overflow-x: auto; padding-bottom: 15px; -webkit-overflow-scrolling: touch;
+      snap-type: x mandatory;
+    }
+    .column { 
+      background: #ebedf0; border-radius: 10px; padding: 12px; min-width: 280px; width: 280px; flex-shrink: 0; min-height: 450px;
+      snap-align: start;
+    }
+    @media (min-width: 900px) {
+      .kanban-board { display: grid; grid-template-columns: repeat(4, 1fr); overflow-x: visible; }
+      .column { width: 100%; min-width: auto; }
+    }
 
-        /* Yükleme Alanı */
-        .upload-area {
-            border: 2px dashed rgba(188, 24, 136, 0.3); /* Instagram rengi border */
-            border-radius: 16px;
-            padding: 30px 20px;
-            text-align: center;
-            cursor: pointer;
-            transition: all 0.3s;
-            background: rgba(255,255,255,0.4);
-        }
-        .upload-area.dragover {
-            border-color: #bc1888;
-            background: rgba(255,255,255,0.8);
-            transform: scale(1.02);
-        }
-        .upload-icon { font-size: 48px; margin-bottom: 10px; display: block; }
-        .upload-text { font-weight: 600; color: #bc1888; display: block; margin-bottom: 5px; }
-        .upload-subtext { font-size: 12px; color: var(--text-secondary); }
-        
-        input[type="file"] { display: none; }
+    .column h3 { margin-bottom: 12px; color: var(--navy); border-bottom: 2px solid var(--border); padding-bottom: 6px; font-size: 15px; }
+    
+    .task-card {
+      background: var(--white); padding: 12px; border-radius: 8px; margin-bottom: 10px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05); border-left: 4px solid var(--navy); position: relative;
+    }
+    .task-card h4 { margin-bottom: 4px; font-size: 15px; word-break: break-word; }
+    .task-card p { font-size: 12px; color: #64748b; margin-bottom: 6px; }
+    .task-card .company-tag { display: inline-block; background: #dbeafe; color: #1e40af; font-size: 11px; padding: 2px 6px; border-radius: 4px; font-weight: bold; margin-bottom: 4px; }
+    .task-card .tag { display: inline-block; background: #e2e8f0; font-size: 11px; padding: 2px 6px; border-radius: 4px; }
+    
+    .user-badge { display: inline-block; padding: 2px 6px; border-radius: 10px; color: white; font-size: 10px; font-weight: bold; margin-right: 4px; margin-bottom: 2px; }
 
-        /* İstatistikler */
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 10px;
-            margin-bottom: 25px;
-            display: none;
-        }
-        .stat-box {
-            background: rgba(255,255,255,0.6);
-            padding: 15px 5px;
-            border-radius: 16px;
-            text-align: center;
-        }
-        .stat-number {
-            display: block;
-            font-size: 20px;
-            font-weight: 800;
-            margin-bottom: 5px;
-        }
-        .stat-label { font-size: 11px; color: var(--text-secondary); font-weight: 600; line-height: 1.2; }
+    .task-form, .admin-card, .client-card { background: var(--white); padding: 15px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+    .form-row { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    @media (min-width: 768px) {
+      .form-row { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+    }
 
-        /* Sekmeler */
-        .tabs {
-            display: flex;
-            flex-wrap: wrap;
-            background: rgba(118, 118, 128, 0.12);
-            padding: 4px;
-            border-radius: 12px;
-            margin-bottom: 20px;
-            display: none;
-            gap: 4px;
-        }
-        .tab-btn {
-            flex: 1 1 45%;
-            padding: 10px 5px;
-            border: none;
-            background: transparent;
-            border-radius: 8px;
-            font-size: 13px;
-            font-weight: 600;
-            color: var(--text-main);
-            cursor: pointer;
-            transition: all 0.2s;
-            white-space: nowrap;
-        }
-        .tab-btn.active {
-            background: #fff;
-            box-shadow: 0 3px 8px rgba(0,0,0,0.12);
-        }
+    .dropdown-checkbox-container { position: relative; width: 100%; margin: 6px 0; }
+    .dropdown-btn {
+      background: var(--white); color: var(--text); border: 1px solid var(--border);
+      padding: 12px; text-align: left; border-radius: 8px; font-size: 14px; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .dropdown-list {
+      display: none; position: absolute; top: 100%; left: 0; right: 0; background: var(--white);
+      border: 1px solid var(--border); border-radius: 8px; max-height: 200px; overflow-y: auto;
+      z-index: 1000; box-shadow: 0 4px 12px rgba(0,0,0,0.15); padding: 6px;
+    }
+    .dropdown-list label {
+      display: flex; align-items: center; gap: 10px; padding: 10px; cursor: pointer; font-size: 14px;
+      border-radius: 6px; transition: 0.1s;
+    }
+    .dropdown-list label:hover { background: #f1f5f9; }
+    .dropdown-list input[type="checkbox"] { width: 20px; height: 20px; margin: 0; cursor: pointer; }
 
-        /* Liste */
-        .user-list {
-            list-style: none;
-            padding: 0;
-            margin: 0;
-        }
-        .user-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 16px 0;
-            border-bottom: 1px solid rgba(0,0,0,0.05);
-            font-size: 14px;
-        }
-        .user-info {
-            display: flex;
-            align-items: center;
-            overflow: hidden;
-        }
-        .user-index {
-            color: #999;
-            font-size: 12px;
-            margin-right: 12px;
-            min-width: 20px;
-        }
-        /* RTL Desteği için margin ayarı */
-        [dir="rtl"] .user-index {
-            margin-right: 0;
-            margin-left: 12px;
-        }
-        .user-name {
-            font-weight: 600;
-            color: var(--text-main);
-            text-decoration: none;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            max-width: 150px;
-        }
+    .table-responsive { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; min-width: 500px; }
+    th, td { border: 1px solid var(--border); padding: 10px; text-align: left; font-size: 13px; }
+    th { background: var(--navy); color: var(--white); }
 
-        .profile-btn {
-            background: rgba(0, 122, 255, 0.1);
-            color: var(--primary-color);
-            text-decoration: none;
-            padding: 8px 14px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 600;
-            transition: background 0.2s;
-            white-space: nowrap;
-        }
-        .profile-btn:hover {
-            background: var(--primary-color);
-            color: white;
-        }
+    .modal {
+      display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+      background: rgba(10, 26, 54, 0.7); backdrop-filter: blur(2px);
+      justify-content: center; align-items: center; z-index: 9999; padding: 15px;
+    }
+    .modal-content {
+      background: var(--white); padding: 20px; border-radius: 12px; max-width: 520px; width: 100%;
+      max-height: 85vh; overflow-y: auto; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3); border: 1px solid var(--border);
+    }
 
-        #loading { 
-            display: none; 
-            margin-top: 20px; 
-            text-align: center;
-            color: #bc1888; 
-            font-weight: 600; 
-        }
+    .color-picker-grid { display: flex; gap: 10px; margin: 10px 0; flex-wrap: wrap; }
+    .color-picker-option { width: 32px; height: 32px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: 0.2s; }
+    .color-picker-option.selected { border-color: var(--navy); transform: scale(1.15); }
 
-        @media (max-width: 600px) {
-            /* Mobilde dil menüsü daha güvenli yerde dursun */
-            .lang-selector-container { right: 0; }
-            .glass-card { padding: 20px; }
-            h1 { font-size: 24px; }
-            .user-name { max-width: 120px; }
-        }
-    </style>
+    .guide-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-bottom: 10px; text-align: left; }
+    .guide-box h4 { color: var(--navy); margin-bottom: 4px; font-size: 14px; }
+    .guide-box ul { padding-left: 18px; font-size: 13px; color: #475569; }
+
+    .fc-header-toolbar { flex-wrap: wrap; gap: 6px; }
+    .fc-toolbar-chunk { font-size: 12px; }
+    .fc-button { padding: 4px 8px !important; font-size: 12px !important; }
+    .fc-event { cursor: pointer; padding: 3px 6px; font-size: 12px; }
+    .fc-event-holiday { background-color: #ef4444 !important; border-color: #dc2626 !important; color: white !important; }
+  </style>
 </head>
 <body>
 
-    <div class="blob blob-1"></div>
-    <div class="blob blob-2"></div>
+  <div class="pwa-fixed-wrapper" id="pwa-floating-bar">
+    <button class="pwa-fixed-btn" onclick="openPwaGuide()">
+      <span>📲</span> Uygulama Yükle
+    </button>
+    <button class="pwa-close-btn" onclick="dismissPwaBar()" title="Kapat">✕</button>
+  </div>
+
+  <div id="login-screen">
+    <div class="login-card">
+      <div class="brand-container">
+        <img src="https://pngup.com/ec43/logo1.png" alt="137 Studio Logo" class="app-logo">
+        <h2>137 Studio</h2>
+      </div>
+
+      <div class="login-tabs">
+        <button id="tab-login-btn" class="active" onclick="toggleAuthMode('login')">Giriş Yap</button>
+        <button id="tab-register-btn" onclick="toggleAuthMode('register')">Kayıt Ol</button>
+      </div>
+
+      <div id="auth-form-container">
+        <input type="text" id="username" placeholder="Kullanıcı Adı" autocomplete="username">
+        <input type="password" id="password" placeholder="Şifre" autocomplete="current-password">
+        <label class="remember-me" id="remember-me-label">
+          <input type="checkbox" id="remember-me-check" checked> Oturumu açık tut (Beni Hatırla)
+        </label>
+        <button id="auth-action-btn" onclick="login()">Giriş Yap</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="app">
+    <header>
+      <div class="brand-container">
+        <img src="https://pngup.com/ec43/logo1.png" alt="137 Studio Logo" class="app-logo">
+        <h2 style="font-size: 1.1rem;">137 Studio</h2>
+      </div>
+      
+      <div class="header-user-info">
+        <span id="user-display" style="font-weight: bold;"></span>
+        <div style="display:flex; gap:6px;">
+          <button onclick="openProfileModal()" style="width: auto; background: var(--accent); padding: 6px 12px; font-size: 12px; border-radius: 20px;">👤 Profil</button>
+          <button onclick="logout()" style="width: auto; background: #ef4444; padding: 6px 12px; font-size: 12px; border-radius: 20px;">Çıkış</button>
+        </div>
+      </div>
+
+      <nav>
+        <button onclick="switchTab('kanban')" class="active" id="btn-kanban">📋 İş Takip</button>
+        <button onclick="switchTab('calendar')" id="btn-calendar">📅 Takvim</button>
+        <button onclick="switchTab('clients')" id="btn-clients">🏷️ Markalar</button>
+        <button onclick="switchTab('archive')" id="btn-archive">📂 Arşiv</button>
+        <button onclick="switchTab('admin')" id="btn-admin" style="display: none;">⚙️ Admin</button>
+      </nav>
+    </header>
 
     <div class="container">
-        <div class="lang-selector-container">
-            <select id="languageSelector" class="lang-select" onchange="changeLanguage(this.value)">
-                <option value="tr">Türkçe</option>
-                <option value="en">English</option>
-                <option value="fr">Français</option>
-                <option value="de">Deutsch</option>
-                <option value="es">Español</option>
-                <option value="ru">Русский</option>
-                <option value="ar">العربية</option>
-                <option value="zh">中文</option>
-                <option value="ja">日本語</option>
-                <option value="ko">한국어</option>
+      <div id="page-kanban" class="page active">
+        <div class="task-form">
+          <h3 style="margin-bottom: 10px; color: var(--navy); font-size: 16px;">Yeni İş Oluştur</h3>
+          <div class="form-row">
+            <input type="text" id="task-title" placeholder="Çalışma Adı (Zorunlu)">
+            
+            <select id="task-company-select">
+              <option value="">Marka Seçiniz (İsteğe bağlı)</option>
             </select>
-        </div>
-
-        <div class="glass-card">
-            <h1 id="appTitle" class="insta-text">Sosyal Medya Analiz Aracı</h1>
             
-            <div class="guide-box">
-                <div id="guideTitle" class="guide-title insta-text">📊 Nasıl Veri İndirilir?</div>
-                <span id="step1" class="guide-step">1. Instagram Profil > <strong>Üç Çizgi</strong> > <strong>Hesaplar Merkezi</strong></span>
-                <span id="step2" class="guide-step">2. Bilgilerin ve İzinlerin > <strong>Bilgilerini İndir</strong> > İndirme Talep Et</span>
-                <span id="step3" class="guide-step">3. <strong>Sadece Takipçiler ve Takip Edilenleri</strong> seç.</span>
-                <span id="step4" class="guide-step">4. Tarih Aralığı: <strong>Tüm Zamanlar</strong> | Format: <strong>HTML</strong></span>
-                <span id="step5" class="guide-step">5. Mail gelince indir ve aşağıdaki alana yükle.</span>
+            <div class="dropdown-checkbox-container">
+              <div class="dropdown-btn" onclick="toggleAssigneeDropdown()">
+                <span id="dropdown-btn-text">Kişileri Etiketle (Seçiniz)</span>
+                <span>▼</span>
+              </div>
+              <div class="dropdown-list" id="assignee-checkbox-list"></div>
             </div>
 
-            <div class="note-box">
-                <span class="note-icon">⚠️</span>
-                <div id="noteText">
-                    <strong>Önemli Not:</strong> Bu uygulama anlık veri çekmez. Instagram hesabınızın açılışından bugüne kadar olan indirilen veriyi gösterir. Takip etmeyenler listesindeki kişilerin durumunu doğrulamak için "Profile Git" butonunu kullanıp kendiniz incelemelisiniz.
-                </div>
-            </div>
-
-            <div class="upload-area" id="dropZone">
-                <span class="upload-icon">📂</span>
-                <span id="uploadMain" class="upload-text">ZIP Dosyasını Yükle</span>
-                <span id="uploadSub" class="upload-subtext">Dosyayı sürükleyip bırakın veya tıklayın</span>
-                <input type="file" id="zipInput" accept=".zip,.rar">
-            </div>
-            <div id="loading">Veriler ayrıştırılıyor...</div>
+            <input type="datetime-local" id="task-datetime">
+          </div>
+          <textarea id="task-desc" placeholder="Görev Açıklaması (İsteğe bağlı)"></textarea>
+          <button onclick="createTask()" style="margin-top: 6px;">Görev Ekle</button>
         </div>
 
-        <div id="results-container" class="glass-card" style="display: none;">
-            
-            <div class="stats-grid" style="display: grid;">
-                <div class="stat-box">
-                    <span class="stat-number" id="stat-followers" style="color: var(--primary-color)">0</span>
-                    <span id="labelFollowers" class="stat-label">Seni Takip Eden</span>
-                </div>
-                <div class="stat-box">
-                    <span class="stat-number" id="stat-following" style="color: var(--text-main)">0</span>
-                    <span id="labelFollowing" class="stat-label">Senin Takip Ettiğin</span>
-                </div>
-                <div class="stat-box">
-                    <span class="stat-number" id="stat-not-back" style="color: var(--danger-color)">0</span>
-                    <span id="labelNotBack" class="stat-label">Geri Dönmeyen</span>
-                </div>
-            </div>
-
-            <div class="tabs" style="display: flex;">
-                <button id="btnNotBack" class="tab-btn active" onclick="showTab('notBack')">Hainler 😡</button>
-                <button id="btnFans" class="tab-btn" onclick="showTab('fans')">Hayranlar 😍</button>
-                <button id="btnAllFollowers" class="tab-btn" onclick="showTab('allFollowers')">Takipçiler</button>
-                <button id="btnAllFollowing" class="tab-btn" onclick="showTab('allFollowing')">Takip Ettiklerim</button>
-            </div>
-
-            <div id="list-notBack" class="user-list-container">
-                <ul class="user-list" id="ul-notBack"></ul>
-            </div>
-            <div id="list-fans" class="user-list-container" style="display: none;">
-                <ul class="user-list" id="ul-fans"></ul>
-            </div>
-            <div id="list-allFollowers" class="user-list-container" style="display: none;">
-                <ul class="user-list" id="ul-allFollowers"></ul>
-            </div>
-            <div id="list-allFollowing" class="user-list-container" style="display: none;">
-                <ul class="user-list" id="ul-allFollowing"></ul>
-            </div>
+        <div class="kanban-board">
+          <div class="column" ondrop="drop(event, 'todo')" ondragover="allowDrop(event)">
+            <h3>Yapılacaklar</h3>
+            <div id="col-todo"></div>
+          </div>
+          <div class="column" ondrop="drop(event, 'inprogress')" ondragover="allowDrop(event)">
+            <h3>Yapımdakiler</h3>
+            <div id="col-inprogress"></div>
+          </div>
+          <div class="column" ondrop="drop(event, 'revision')" ondragover="allowDrop(event)">
+            <h3>Revizeler</h3>
+            <div id="col-revision"></div>
+          </div>
+          <div class="column" ondrop="drop(event, 'done')" ondragover="allowDrop(event)">
+            <h3>Onaylananlar</h3>
+            <div id="col-done"></div>
+          </div>
         </div>
+      </div>
+
+      <div id="page-calendar" class="page">
+        <div id="calendar" style="background: var(--white); padding: 12px; border-radius: 10px;"></div>
+      </div>
+
+      <div id="page-clients" class="page">
+        <div class="client-card">
+          <h3 style="margin-bottom: 10px; color: var(--navy); font-size: 16px;">Yeni Marka Ekle</h3>
+          <div class="form-row">
+            <input type="text" id="client-name-input" placeholder="Marka Adı">
+            <input type="text" id="client-contact-input" placeholder="İletişim Kişisi / Telefon (Opsiyonel)">
+            <button onclick="addClient()">Marka Kaydet</button>
+          </div>
+        </div>
+
+        <div class="client-card">
+          <h4 style="margin-bottom: 12px; color: var(--navy);">Marka Listesi</h4>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Marka Adı</th>
+                  <th>İletişim</th>
+                  <th>İşlemler</th>
+                </tr>
+              </thead>
+              <tbody id="client-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="client-social-calendar-section" class="client-card" style="display:none;">
+          <h3 id="selected-client-title" style="color: var(--navy); margin-bottom: 12px; font-size: 16px;"></h3>
+          
+          <div class="task-form" style="background:#f8fafc; border:1px solid #e2e8f0;">
+            <h4 style="margin-bottom: 8px; color: var(--navy); font-size: 14px;">Yeni Paylaşım İçeriği Ekle</h4>
+            <div class="form-row">
+              <input type="text" id="social-post-title" placeholder="Paylaşım Başlığı / Görsel Konusu (Zorunlu)">
+              <input type="datetime-local" id="social-post-date" placeholder="Paylaşım Tarihi ve Saati">
+              <div class="dropdown-checkbox-container">
+                <div class="dropdown-btn" onclick="toggleSocialAssigneeDropdown()">
+                  <span id="social-dropdown-btn-text">Sorumluları Etiketle</span>
+                  <span>▼</span>
+                </div>
+                <div class="dropdown-list" id="social-assignee-checkbox-list"></div>
+              </div>
+            </div>
+            <textarea id="social-post-desc" placeholder="Metin / Tasarım Detayı / Hashtagler"></textarea>
+            <button onclick="createSocialPost()" style="margin-top: 6px; background:var(--accent);">Paylaşım Görevi Oluştur</button>
+          </div>
+
+          <div id="client-calendar" style="background: var(--white); padding: 10px; border-radius: 8px; margin-top: 12px;"></div>
+        </div>
+      </div>
+
+      <div id="page-archive" class="page">
+        <h3 style="margin-bottom: 15px; color: var(--navy);">Tamamlanmış Görev Arşivi</h3>
+        <div id="archive-list"></div>
+      </div>
+
+      <div id="page-admin" class="page">
+        <div class="admin-card">
+          <h3 style="margin-bottom: 12px; color: var(--navy); font-size: 16px;">Kullanıcı Yönetim Paneli</h3>
+          <div class="form-row">
+            <input type="text" id="new-user-name" placeholder="Yeni Kullanıcı Adı">
+            <input type="password" id="new-user-pass" placeholder="Şifre">
+            <button onclick="addUser()">Kullanıcı Ekle / Güncelle</button>
+          </div>
+        </div>
+
+        <div class="admin-card">
+          <h4 style="margin-bottom: 10px; color: var(--navy);">Mevcut Kullanıcılar</h4>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Kullanıcı Adı</th>
+                  <th>Şifre</th>
+                  <th>İşlemler</th>
+                </tr>
+              </thead>
+              <tbody id="user-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </div>
+  </div>
 
-    <script>
-        // --- Çeviri Veritabanı ---
-        const translations = {
-            tr: {
-                title: "Sosyal Medya Analiz Aracı",
-                guideTitle: "📊 Nasıl Veri İndirilir?",
-                steps: [
-                    "1. Instagram Profil > <strong>Üç Çizgi</strong> > <strong>Hesaplar Merkezi</strong>",
-                    "2. Bilgilerin ve İzinlerin > <strong>Bilgilerini İndir</strong> > İndirme Talep Et",
-                    "3. <strong>Sadece Takipçiler ve Takip Edilenleri</strong> seç.",
-                    "4. Tarih Aralığı: <strong>Tüm Zamanlar</strong> | Format: <strong>HTML</strong>",
-                    "5. Mail gelince indir ve aşağıdaki alana yükle."
-                ],
-                note: "<strong>Önemli Not:</strong> Bu uygulama anlık veri çekmez. Instagram hesabınızın açılışından bugüne kadar olan indirilen veriyi gösterir. Takip etmeyenler listesindeki kişilerin durumunu doğrulamak için 'Profile Git' butonunu kullanıp kendiniz incelemelisiniz.",
-                uploadMain: "ZIP Dosyasını Yükle",
-                uploadSub: "Dosyayı sürükleyip bırakın veya tıklayın",
-                loading: "Veriler ayrıştırılıyor...",
-                labels: ["Seni Takip Eden", "Senin Takip Ettiğin", "Geri Dönmeyen"],
-                tabs: ["Hainler 😡", "Hayranlar 😍", "Takipçiler", "Takip Ettiklerim"],
-                profileBtn: "Profile Git ↗",
-                empty: "Liste boş.",
-                alertNoFile: "ZIP içinde 'followers' veya 'following' HTML dosyaları bulunamadı.",
-                alertError: "Dosya okunamadı."
-            },
-            en: {
-                title: "Social Media Analysis Tool",
-                guideTitle: "📊 How to Download Data?",
-                steps: [
-                    "1. Instagram Profile > <strong>Three Lines</strong> > <strong>Accounts Center</strong>",
-                    "2. Your Info and Permissions > <strong>Download Your Information</strong> > Request Download",
-                    "3. Select <strong>Followers and Following only</strong>.",
-                    "4. Date Range: <strong>All time</strong> | Format: <strong>HTML</strong>",
-                    "5. Download from email and upload here."
-                ],
-                note: "<strong>Important Note:</strong> This app does not fetch real-time data. It shows data from the time of download. Verify 'not following back' users manually using the 'Go to Profile' button.",
-                uploadMain: "Upload ZIP File",
-                uploadSub: "Drag & drop or click to select",
-                loading: "Parsing data...",
-                labels: ["Followers", "Following", "Not Follow Back"],
-                tabs: ["Traitors 😡", "Fans 😍", "Followers", "Following"],
-                profileBtn: "Go to Profile ↗",
-                empty: "List is empty.",
-                alertNoFile: "Could not find 'followers' or 'following' HTML files in ZIP.",
-                alertError: "File could not be read."
-            },
-            fr: {
-                title: "Outil d'Analyse Médias Sociaux",
-                guideTitle: "📊 Comment télécharger les données ?",
-                steps: [
-                    "1. Profil Instagram > <strong>Trois Lignes</strong> > <strong>Espace Comptes</strong>",
-                    "2. Vos informations et autorisations > <strong>Télécharger vos informations</strong>",
-                    "3. Sélectionnez <strong>Abonnés et Abonnements uniquement</strong>.",
-                    "4. Période : <strong>Depuis le début</strong> | Format : <strong>HTML</strong>",
-                    "5. Téléchargez depuis l'e-mail et importez ici."
-                ],
-                note: "<strong>Note Importante :</strong> Cette application n'affiche pas les données en temps réel. Vérifiez manuellement les utilisateurs via le bouton 'Aller au Profil'.",
-                uploadMain: "Télécharger le fichier ZIP",
-                uploadSub: "Glisser-déposer ou cliquer",
-                loading: "Analyse des données...",
-                labels: ["Abonnés", "Abonnements", "Ne suit pas en retour"],
-                tabs: ["Traîtres 😡", "Fans 😍", "Abonnés", "Abonnements"],
-                profileBtn: "Aller au Profil ↗",
-                empty: "La liste est vide.",
-                alertNoFile: "Fichiers HTML introuvables dans le ZIP.",
-                alertError: "Erreur de lecture du fichier."
-            },
-            de: {
-                title: "Social Media Analyse Tool",
-                guideTitle: "📊 Wie lade ich Daten herunter?",
-                steps: [
-                    "1. Instagram Profil > <strong>Drei Linien</strong> > <strong>Kontenübersicht</strong>",
-                    "2. Deine Informationen > <strong>Informationen herunterladen</strong>",
-                    "3. Wähle nur <strong>Follower und Gefolgt</strong>.",
-                    "4. Zeitraum: <strong>Gesamte Zeit</strong> | Format: <strong>HTML</strong>",
-                    "5. Aus der E-Mail herunterladen und hier hochladen."
-                ],
-                note: "<strong>Wichtiger Hinweis:</strong> Diese App zeigt keine Echtzeitdaten an. Überprüfen Sie Benutzer manuell mit der Schaltfläche 'Zum Profil'.",
-                uploadMain: "ZIP-Datei hochladen",
-                uploadSub: "Drag & Drop oder klicken",
-                loading: "Daten werden analysiert...",
-                labels: ["Follower", "Gefolgt", "Folgt nicht zurück"],
-                tabs: ["Verräter 😡", "Fans 😍", "Follower", "Gefolgt"],
-                profileBtn: "Zum Profil ↗",
-                empty: "Liste ist leer.",
-                alertNoFile: "HTML-Dateien nicht im ZIP gefunden.",
-                alertError: "Datei konnte nicht gelesen werden."
-            },
-            es: {
-                title: "Herramienta de Análisis Social",
-                guideTitle: "📊 ¿Cómo descargar datos?",
-                steps: [
-                    "1. Perfil > <strong>Tres Líneas</strong> > <strong>Centro de Cuentas</strong>",
-                    "2. Tu información > <strong>Descargar tu información</strong>",
-                    "3. Selecciona solo <strong>Seguidores y Seguidos</strong>.",
-                    "4. Rango: <strong>Todo el tiempo</strong> | Formato: <strong>HTML</strong>",
-                    "5. Descarga del correo y sube aquí."
-                ],
-                note: "<strong>Nota Importante:</strong> Esta app no muestra datos en tiempo real. Verifique manualmente usando el botón 'Ir al Perfil'.",
-                uploadMain: "Subir archivo ZIP",
-                uploadSub: "Arrastrar y soltar o hacer clic",
-                loading: "Analizando datos...",
-                labels: ["Seguidores", "Seguidos", "No siguen de vuelta"],
-                tabs: ["Traidores 😡", "Fans 😍", "Seguidores", "Seguidos"],
-                profileBtn: "Ir al Perfil ↗",
-                empty: "La lista está vacía.",
-                alertNoFile: "Archivos HTML no encontrados en el ZIP.",
-                alertError: "Error al leer el archivo."
-            },
-            ru: {
-                title: "Анализ Социальных Сетей",
-                guideTitle: "📊 Как скачать данные?",
-                steps: [
-                    "1. Профиль > <strong>Три линии</strong> > <strong>Центр аккаунтов</strong>",
-                    "2. Ваша информация > <strong>Скачать информацию</strong>",
-                    "3. Выберите только <strong>Подписчики и Подписки</strong>.",
-                    "4. Диапазон: <strong>Все время</strong> | Формат: <strong>HTML</strong>",
-                    "5. Скачайте из почты и загрузите сюда."
-                ],
-                note: "<strong>Важное примечание:</strong> Это приложение не показывает данные в реальном времени. Проверяйте пользователей вручную кнопкой 'Перейти в профиль'.",
-                uploadMain: "Загрузить ZIP",
-                uploadSub: "Перетащите или нажмите",
-                loading: "Анализ данных...",
-                labels: ["Подписчики", "Подписки", "Не взаимные"],
-                tabs: ["Предатели 😡", "Фанаты 😍", "Подписчики", "Подписки"],
-                profileBtn: "Перейти в профиль ↗",
-                empty: "Список пуст.",
-                alertNoFile: "HTML файлы не найдены в ZIP.",
-                alertError: "Ошибка чтения файла."
-            },
-            ar: {
-                title: "أداة تحليل وسائل التواصل",
-                guideTitle: "📊 كيفية تنزيل البيانات؟",
-                steps: [
-                    "1. الملف الشخصي > <strong>ثلاثة خطوط</strong> > <strong>مركز الحسابات</strong>",
-                    "2. معلوماتك وأذوناتك > <strong>تنزيل معلوماتك</strong>",
-                    "3. اختر <strong>المتابعون والمتابعون فقط</strong>.",
-                    "4. النطاق الزمني: <strong>كل الوقت</strong> | التنسيق: <strong>HTML</strong>",
-                    "5. قم بالتنزيل من البريد الإلكتروني والتحميل هنا."
-                ],
-                note: "<strong>ملاحظة مهمة:</strong> هذا التطبيق لا يعرض البيانات في الوقت الفعلي. تحقق من المستخدمين يدويًا باستخدام زر 'الذهاب للملف الشخصي'.",
-                uploadMain: "تحميل ملف ZIP",
-                uploadSub: "سحب وإفلات أو انقر",
-                loading: "جاري تحليل البيانات...",
-                labels: ["المتابعون", "تتابعهم", "لا يتابعونك"],
-                tabs: ["الخونة 😡", "المعجبين 😍", "المتابعون", "تتابعهم"],
-                profileBtn: "الذهاب للملف الشخصي ↗",
-                empty: "القائمة فارغة.",
-                alertNoFile: "لم يتم العثور على ملفات HTML في ZIP.",
-                alertError: "خطأ في قراءة الملف."
-            },
-            zh: {
-                title: "社交媒体分析工具",
-                guideTitle: "📊 如何下载数据？",
-                steps: [
-                    "1. 个人主页 > <strong>三条横线</strong> > <strong>账户中心</strong>",
-                    "2. 您的信息和权限 > <strong>下载您的信息</strong>",
-                    "3. 仅选择 <strong>粉丝和关注</strong>。",
-                    "4. 时间范围：<strong>所有时间</strong> | 格式：<strong>HTML</strong>",
-                    "5. 从邮件下载并在此处上传。"
-                ],
-                note: "<strong>重要提示：</strong> 此应用不显示实时数据。请使用“转到个人资料”按钮手动验证用户。",
-                uploadMain: "上传 ZIP 文件",
-                uploadSub: "拖放或点击",
-                loading: "正在解析数据...",
-                labels: ["粉丝", "关注", "未回关"],
-                tabs: ["叛徒 😡", "粉丝 😍", "粉丝", "关注"],
-                profileBtn: "转到个人资料 ↗",
-                empty: "列表为空。",
-                alertNoFile: "ZIP 中未找到 HTML 文件。",
-                alertError: "文件读取错误。"
-            },
-            ja: {
-                title: "ソーシャルメディア分析ツール",
-                guideTitle: "📊 データのダウンロード方法",
-                steps: [
-                    "1. プロフィール > <strong>三本線</strong> > <strong>アカウントセンター</strong>",
-                    "2. 情報と権限 > <strong>情報をダウンロード</strong>",
-                    "3. <strong>フォロワーとフォロー中</strong>のみを選択。",
-                    "4. 期間: <strong>全期間</strong> |形式: <strong>HTML</strong>",
-                    "5. メールからダウンロードしてここにアップロード。",
-                ],
-                note: "<strong>重要:</strong> このアプリはリアルタイムデータを表示しません。「プロフィールへ」ボタンを使用して手動で確認してください。",
-                uploadMain: "ZIPファイルをアップロード",
-                uploadSub: "ドラッグ＆ドロップまたはクリック",
-                loading: "データを解析中...",
-                labels: ["フォロワー", "フォロー中", "フォローバックなし"],
-                tabs: ["裏切り者 😡", "ファン 😍", "フォロワー", "フォロー中"],
-                profileBtn: "プロフィールへ ↗",
-                empty: "リストは空です。",
-                alertNoFile: "ZIP内にHTMLファイルが見つかりません。",
-                alertError: "ファイルの読み込みエラー。"
-            },
-            ko: {
-                title: "소셜 미디어 분석 도구",
-                guideTitle: "📊 데이터 다운로드 방법",
-                steps: [
-                    "1. 프로필 > <strong>줄 세 개</strong> > <strong>계정 센터</strong>",
-                    "2. 내 정보 및 권한 > <strong>내 정보 다운로드</strong>",
-                    "3. <strong>팔로워 및 팔로잉</strong>만 선택하세요.",
-                    "4. 기간: <strong>전체 기간</strong> | 형식: <strong>HTML</strong>",
-                    "5. 이메일에서 다운로드하여 여기에 업로드하세요."
-                ],
-                note: "<strong>중요 참고:</strong> 이 앱은 실시간 데이터를 표시하지 않습니다. '프로필로 이동' 버튼을 사용하여 수동으로 확인하세요.",
-                uploadMain: "ZIP 파일 업로드",
-                uploadSub: "드래그 앤 드롭 또는 클릭",
-                loading: "데이터 분석 중...",
-                labels: ["팔로워", "팔로잉", "맞팔 아님"],
-                tabs: ["배신자 😡", "팬 😍", "팔로워", "팔로잉"],
-                profileBtn: "프로필로 이동 ↗",
-                empty: "목록이 비어 있습니다.",
-                alertNoFile: "ZIP 파일에서 HTML 파일을 찾을 수 없습니다.",
-                alertError: "파일 읽기 오류."
-            }
+  <div id="modal" class="modal">
+    <div class="modal-content">
+      <h3 id="modal-title" style="color: var(--navy); margin-bottom: 12px; font-size: 17px;"></h3>
+      <div id="modal-desc" style="margin-bottom: 20px; font-size: 14px; line-height: 1.6; color: var(--text);"></div>
+      <div id="modal-actions" style="display:flex; gap:10px;">
+        <button onclick="closeModal()">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="profile-modal" class="modal">
+    <div class="modal-content">
+      <h3 style="color: var(--navy); margin-bottom: 12px; font-size: 16px;">Profil Düzenle</h3>
+      
+      <label style="font-size: 13px; font-weight: bold; color: var(--navy);">Kullanıcı Adı</label>
+      <input type="text" id="profile-username-input" placeholder="Yeni Kullanıcı Adı">
+
+      <label style="font-size: 13px; font-weight: bold; color: var(--navy); margin-top: 8px; display: block;">Yeni Şifre</label>
+      <input type="password" id="profile-password-input" placeholder="Şifrenizi Değiştirin">
+
+      <label style="font-size: 13px; font-weight: bold; color: var(--navy); margin-top: 8px; display: block;">Takvim ve Etiket Renginiz</label>
+      <div class="color-picker-grid" id="profile-color-picker"></div>
+
+      <div style="display:flex; gap:10px; margin-top:15px;">
+        <button onclick="saveProfileChanges()" style="background:var(--accent);">Güncelle ve Kaydet</button>
+        <button onclick="closeProfileModal()" style="background:#64748b;">İptal</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="edit-modal" class="modal">
+    <div class="modal-content">
+      <h3 style="color: var(--navy); margin-bottom: 12px; font-size: 16px;">Görevi Düzenle</h3>
+      <input type="hidden" id="edit-task-id">
+      <input type="text" id="edit-task-title" placeholder="Çalışma Adı">
+      <select id="edit-task-company-select">
+        <option value="">Marka Seçiniz (İsteğe bağlı)</option>
+      </select>
+      <div class="dropdown-checkbox-container">
+        <div class="dropdown-btn" onclick="toggleEditAssigneeDropdown()">
+          <span id="edit-dropdown-btn-text">Kişileri Etiketle</span>
+          <span>▼</span>
+        </div>
+        <div class="dropdown-list" id="edit-assignee-checkbox-list"></div>
+      </div>
+      <input type="datetime-local" id="edit-task-datetime">
+      <textarea id="edit-task-desc" placeholder="Açıklama"></textarea>
+      <div style="display:flex; gap:10px; margin-top:10px;">
+        <button onclick="saveTaskEdit()" style="background:var(--accent);">Kaydet</button>
+        <button onclick="closeEditModal()" style="background:#64748b;">İptal</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pwa-guide-modal" class="modal">
+    <div class="modal-content">
+      <h3 style="color: var(--navy); margin-bottom: 12px; font-size: 16px;">Uygulama Olarak Ekleme Rehberi</h3>
+      <p style="font-size: 13px; color: #64748b; margin-bottom: 12px;">Cihazınıza göre aşağıdaki adımları uygulayın:</p>
+      
+      <div id="direct-install-btn-container" style="display:none; margin-bottom:12px;">
+        <button onclick="installPWA()" style="background:var(--accent);">Otomatik Uygulama Olarak Yükle</button>
+      </div>
+
+      <div class="guide-box">
+        <h4>📱 iOS (iPhone / iPad - Safari)</h4>
+        <ul>
+          <li>Safari alt menüsündeki <b>Paylaş (⎋)</b> ikonuna dokunun.</li>
+          <li>Açılan listede <b>"Ana Ekrana Ekle"</b> seçeneğini seçin.</li>
+        </ul>
+      </div>
+
+      <div class="guide-box">
+        <h4>🤖 Android (Chrome / Edge)</h4>
+        <ul>
+          <li>Sağ üstteki <b>Üç Nokta (⋮)</b> menüsüne dokunun.</li>
+          <li><b>"Uygulamayı Yükle"</b> veya <b>"Ana Ekrana Ekle"</b> seçeneğine tıklayın.</li>
+        </ul>
+      </div>
+
+      <div class="guide-box">
+        <h4>💻 Windows & Mac</h4>
+        <ul>
+          <li><b>Chrome/Edge:</b> Adres çubuğundaki <b>Yükle (💻↓)</b> ikonuna tıklayın.</li>
+          <li><b>Mac Safari:</b> Üst menüden <b>Dosya > Dock'a Ekle</b> seçeneğini seçin.</li>
+        </ul>
+      </div>
+
+      <button onclick="closePwaGuide()">Kapat</button>
+    </div>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyB-ySCSJxm_4jFOnTRaEiyrmowUOyy1A3E",
+      authDomain: "studio-18bf7.firebaseapp.com",
+      databaseURL: "https://studio-18bf7-default-rtdb.firebaseio.com",
+      projectId: "studio-18bf7",
+      storageBucket: "studio-18bf7.firebasestorage.app",
+      messagingSenderId: "203754549331",
+      appId: "1:203754549331:web:b35fe3209df08bba5d16a6"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    let users = { 'Zorbay': '15241524' };
+    let userColors = {};
+    let clients = {};
+    let currentUser = null;
+    let tasks = [];
+    let archive = [];
+    let calendarInstance = null;
+    let clientCalendarInstance = null;
+    let activeClientId = null;
+    let deferredPrompt = null;
+    let selectedProfileColor = '#2563eb';
+
+    const availableColors = [
+      '#2563eb', '#7c3aed', '#db2777', '#059669', '#d97706', 
+      '#0891b2', '#4f46e5', '#c026d3', '#ea580c', '#16a34a',
+      '#dc2626', '#475569'
+    ];
+
+    function getUserColor(username) {
+      if (userColors && userColors[username]) {
+        return userColors[username];
+      }
+      return '#2563eb';
+    }
+
+    const turkishHolidays = [
+      { title: "🎉 Yılbaşı", date: "2026-01-01" },
+      { title: "👩‍🦰 8 Mart Dünya Kadınlar Günü", date: "2026-03-08" },
+      { title: "🇹🇷 23 Nisan Ulusal Egemenlik ve Çocuk Bayramı", date: "2026-04-23" },
+      { title: "🇹🇷 1 Mayıs Emek ve Dayanışma Günü", date: "2026-05-01" },
+      { title: "💐 Anneler Günü", date: "2026-05-10" },
+      { title: "🇹🇷 19 Mayıs Atatürk'ü Anma, Gençlik ve Spor Bayramı", date: "2026-05-19" },
+      { title: "👔 Babalar Günü", date: "2026-06-21" },
+      { title: "🇹🇷 15 Temmuz Demokrasi ve Milli Birlik Günü", date: "2026-07-15" },
+      { title: "🇹🇷 30 Ağustos Zafer Bayramı", date: "2026-08-30" },
+      { title: "🇹🇷 29 Ekim Cumhuriyet Bayramı", date: "2026-10-29" },
+      { title: "🇹🇷 10 Kasım Atatürk'ü Anma Günü", date: "2026-11-10" },
+      { title: "👩‍🏫 24 Kasım Öğretmenler Günü", date: "2026-11-24" },
+      { title: "🕌 Ramazan Bayramı Arife", date: "2026-03-19" },
+      { title: "🕌 Ramazan Bayramı 1. Gün", date: "2026-03-20" },
+      { title: "🕌 Ramazan Bayramı 2. Gün", date: "2026-03-21" },
+      { title: "🕌 Ramazan Bayramı 3. Gün", date: "2026-03-22" },
+      { title: "🕌 Kurban Bayramı Arife", date: "2026-05-26" },
+      { title: "🕌 Kurban Bayramı 1. Gün", date: "2026-05-27" },
+      { title: "🕌 Kurban Bayramı 2. Gün", date: "2026-05-28" },
+      { title: "🕌 Kurban Bayramı 3. Gün", date: "2026-05-29" },
+      { title: "🕌 Kurban Bayramı 4. Gün", date: "2026-05-30" },
+      { title: "✨ Berat Kandili", date: "2026-02-02" },
+      { title: "✨ Kadir Gecesi", date: "2026-03-15" },
+      { title: "✨ Mevlid Kandili", date: "2026-08-24" }
+    ];
+
+    db.ref('users').on('value', (snapshot) => {
+      const val = snapshot.val();
+      if (val) {
+        users = val;
+      } else {
+        db.ref('users').set(users);
+      }
+      populateAssignees();
+      checkRememberedUser();
+      if (currentUser && document.getElementById('page-admin').classList.contains('active')) renderAdminPanel();
+    });
+
+    db.ref('userColors').on('value', (snapshot) => {
+      userColors = snapshot.val() || {};
+      if (currentUser) {
+        renderTasks();
+        if (document.getElementById('page-calendar').classList.contains('active')) renderCalendar();
+      }
+    });
+
+    db.ref('clients').on('value', (snapshot) => {
+      clients = snapshot.val() || {};
+      populateClientDropdowns();
+      if (currentUser && document.getElementById('page-clients').classList.contains('active')) renderClients();
+    });
+
+    db.ref('tasks').on('value', (snapshot) => {
+      const val = snapshot.val();
+      tasks = val ? (Array.isArray(val) ? val : Object.values(val)) : [];
+      if (currentUser) {
+        renderTasks();
+        if (document.getElementById('page-calendar').classList.contains('active')) renderCalendar();
+        if (activeClientId && document.getElementById('client-social-calendar-section').style.display !== 'none') {
+          renderClientCalendar(activeClientId);
+        }
+        checkScheduledNotifications();
+      }
+    });
+
+    db.ref('archive').on('value', (snapshot) => {
+      const val = snapshot.val();
+      archive = val ? (Array.isArray(val) ? val : Object.values(val)) : [];
+      if (currentUser && document.getElementById('page-archive').classList.contains('active')) renderArchive();
+    });
+
+    if ('Notification' in window && Notification.permission !== 'granted') {
+      Notification.requestPermission();
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById('direct-install-btn-container').style.display = 'block';
+    });
+
+    document.addEventListener('click', (e) => {
+      const container1 = document.querySelector('#page-kanban .dropdown-checkbox-container');
+      const container2 = document.querySelector('#client-social-calendar-section .dropdown-checkbox-container');
+      const container3 = document.querySelector('#edit-modal .dropdown-checkbox-container');
+      
+      if (container1 && !container1.contains(e.target)) document.getElementById('assignee-checkbox-list').style.display = 'none';
+      if (container2 && !container2.contains(e.target)) document.getElementById('social-assignee-checkbox-list').style.display = 'none';
+      if (container3 && !container3.contains(e.target)) document.getElementById('edit-assignee-checkbox-list').style.display = 'none';
+    });
+
+    function dismissPwaBar() {
+      document.getElementById('pwa-floating-bar').style.display = 'none';
+    }
+
+    function openPwaGuide() {
+      document.getElementById('pwa-guide-modal').style.display = 'flex';
+    }
+
+    function closePwaGuide() {
+      document.getElementById('pwa-guide-modal').style.display = 'none';
+    }
+
+    function installPWA() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(() => {
+          deferredPrompt = null;
+          closePwaGuide();
+        });
+      }
+    }
+
+    function toggleAuthMode(mode) {
+      const loginBtn = document.getElementById('tab-login-btn');
+      const regBtn = document.getElementById('tab-register-btn');
+      const actionBtn = document.getElementById('auth-action-btn');
+      const rememberLabel = document.getElementById('remember-me-label');
+
+      if (mode === 'login') {
+        loginBtn.classList.add('active');
+        regBtn.classList.remove('active');
+        actionBtn.innerText = 'Giriş Yap';
+        actionBtn.setAttribute('onclick', 'login()');
+        rememberLabel.style.display = 'flex';
+      } else {
+        regBtn.classList.add('active');
+        loginBtn.classList.remove('active');
+        actionBtn.innerText = 'Kayıt Ol';
+        actionBtn.setAttribute('onclick', 'register()');
+        rememberLabel.style.display = 'none';
+      }
+    }
+
+    function checkRememberedUser() {
+      if (currentUser) return;
+      const savedUser = localStorage.getItem('137_remembered_user');
+      const savedPass = localStorage.getItem('137_remembered_pass');
+
+      if (savedUser && savedPass) {
+        const matchedUser = Object.keys(users).find(u => u.toLowerCase() === savedUser.toLowerCase());
+        if (matchedUser && users[matchedUser] === savedPass) {
+          executeLogin(matchedUser);
+        } else {
+          localStorage.removeItem('137_remembered_user');
+          localStorage.removeItem('137_remembered_pass');
+        }
+      }
+    }
+
+    function executeLogin(username) {
+      currentUser = username;
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+      document.getElementById('user-display').innerText = `Kullanıcı: ${currentUser}`;
+
+      if (currentUser.toLowerCase() === 'zorbay') {
+        document.getElementById('btn-admin').style.display = 'inline-block';
+      } else {
+        document.getElementById('btn-admin').style.display = 'none';
+      }
+
+      populateAssignees();
+      populateClientDropdowns();
+      renderTasks();
+      checkScheduledNotifications();
+    }
+
+    function login() {
+      const inputUser = document.getElementById('username').value.trim();
+      const inputPass = document.getElementById('password').value.trim();
+      const remember = document.getElementById('remember-me-check').checked;
+      
+      const matchedUser = Object.keys(users).find(u => u.toLowerCase() === inputUser.toLowerCase());
+
+      if (matchedUser && users[matchedUser] === inputPass) {
+        if (remember) {
+          localStorage.setItem('137_remembered_user', matchedUser);
+          localStorage.setItem('137_remembered_pass', inputPass);
+        } else {
+          localStorage.removeItem('137_remembered_user');
+          localStorage.removeItem('137_remembered_pass');
+        }
+        executeLogin(matchedUser);
+      } else {
+        alert('Hatalı kullanıcı adı veya şifre!');
+      }
+    }
+
+    function register() {
+      const inputUser = document.getElementById('username').value.trim();
+      const inputPass = document.getElementById('password').value.trim();
+
+      if (!inputUser || !inputPass) {
+        alert('Kullanıcı adı ve şifre zorunludur!');
+        return;
+      }
+
+      const existingUser = Object.keys(users).find(u => u.toLowerCase() === inputUser.toLowerCase());
+      if (existingUser) {
+        alert('Bu kullanıcı adı zaten alınmış!');
+        return;
+      }
+
+      users[inputUser] = inputPass;
+      userColors[inputUser] = availableColors[Math.floor(Math.random() * availableColors.length)];
+      saveUsers();
+      saveUserColors();
+      alert('Kayıt başarılı! Giriş yapabilirsiniz.');
+      toggleAuthMode('login');
+      document.getElementById('password').value = '';
+    }
+
+    function logout() {
+      currentUser = null;
+      localStorage.removeItem('137_remembered_user');
+      localStorage.removeItem('137_remembered_pass');
+      document.getElementById('app').style.display = 'none';
+      document.getElementById('login-screen').style.display = 'flex';
+      document.getElementById('username').value = '';
+      document.getElementById('password').value = '';
+      switchTab('kanban');
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+      
+      document.getElementById(`page-${tab}`).classList.add('active');
+      document.getElementById(`btn-${tab}`).classList.add('active');
+
+      if (tab === 'calendar') renderCalendar();
+      if (tab === 'clients') renderClients();
+      if (tab === 'archive') renderArchive();
+      if (tab === 'admin') renderAdminPanel();
+    }
+
+    function openProfileModal() {
+      if (!currentUser) return;
+      document.getElementById('profile-username-input').value = currentUser;
+      document.getElementById('profile-password-input').value = users[currentUser] || '';
+      
+      selectedProfileColor = getUserColor(currentUser);
+      renderColorPicker();
+      
+      document.getElementById('profile-modal').style.display = 'flex';
+    }
+
+    function closeProfileModal() {
+      document.getElementById('profile-modal').style.display = 'none';
+    }
+
+    function renderColorPicker() {
+      const container = document.getElementById('profile-color-picker');
+      container.innerHTML = '';
+
+      availableColors.forEach(color => {
+        const div = document.createElement('div');
+        div.className = `color-picker-option ${color === selectedProfileColor ? 'selected' : ''}`;
+        div.style.backgroundColor = color;
+        div.onclick = () => {
+          selectedProfileColor = color;
+          renderColorPicker();
         };
+        container.appendChild(div);
+      });
+    }
 
-        let currentLang = 'tr';
-        const dropZone = document.getElementById('dropZone');
-        const zipInput = document.getElementById('zipInput');
-        let followersSet = new Set();
-        let followingSet = new Set();
+    function saveProfileChanges() {
+      const newUsername = document.getElementById('profile-username-input').value.trim();
+      const newPassword = document.getElementById('profile-password-input').value.trim();
 
-        // --- Başlangıç Ayarları ---
-        window.onload = function() {
-            // Cihaz dilini algıla
-            const userLang = navigator.language || navigator.userLanguage;
-            const langCode = userLang.split('-')[0];
-            
-            if (translations[langCode]) {
-                currentLang = langCode;
-            } else {
-                currentLang = 'en'; // Desteklenmiyorsa İngilizce
-            }
-            
-            document.getElementById('languageSelector').value = currentLang;
-            updateTexts();
-        };
+      if (!newUsername || !newPassword) {
+        alert('Kullanıcı adı ve şifre boş bırakılamaz!');
+        return;
+      }
 
-        function changeLanguage(lang) {
-            currentLang = lang;
-            updateTexts();
-            // Eğer veri varsa listeyi yenile (buton metinleri değişsin diye)
-            if (followersSet.size > 0 || followingSet.size > 0) {
-                calculateAndRender();
-            }
+      const oldUsername = currentUser;
+
+      if (newUsername.toLowerCase() !== oldUsername.toLowerCase() && users[newUsername]) {
+        alert('Bu kullanıcı adı başka bir kullanıcı tarafından kullanılıyor!');
+        return;
+      }
+
+      delete users[oldUsername];
+      users[newUsername] = newPassword;
+
+      delete userColors[oldUsername];
+      userColors[newUsername] = selectedProfileColor;
+
+      tasks.forEach(task => {
+        if (task.creator === oldUsername) task.creator = newUsername;
+        if (task.assignees) {
+          task.assignees = task.assignees.map(u => u === oldUsername ? newUsername : u);
+        }
+      });
+
+      if (localStorage.getItem('137_remembered_user')) {
+        localStorage.setItem('137_remembered_user', newUsername);
+        localStorage.setItem('137_remembered_pass', newPassword);
+      }
+
+      currentUser = newUsername;
+      document.getElementById('user-display').innerText = `Kullanıcı: ${currentUser}`;
+
+      saveUsers();
+      saveUserColors();
+      saveData();
+      populateAssignees();
+      closeProfileModal();
+
+      alert('Profil bilgileriniz ve takvim renginiz başarıyla güncellendi.');
+    }
+
+    function toggleAssigneeDropdown() {
+      const list = document.getElementById('assignee-checkbox-list');
+      list.style.display = list.style.display === 'block' ? 'none' : 'block';
+    }
+
+    function toggleSocialAssigneeDropdown() {
+      const list = document.getElementById('social-assignee-checkbox-list');
+      list.style.display = list.style.display === 'block' ? 'none' : 'block';
+    }
+
+    function toggleEditAssigneeDropdown() {
+      const list = document.getElementById('edit-assignee-checkbox-list');
+      list.style.display = list.style.display === 'block' ? 'none' : 'block';
+    }
+
+    function populateAssignees() {
+      const mainList = document.getElementById('assignee-checkbox-list');
+      const socialList = document.getElementById('social-assignee-checkbox-list');
+      const editList = document.getElementById('edit-assignee-checkbox-list');
+      
+      mainList.innerHTML = '';
+      socialList.innerHTML = '';
+      editList.innerHTML = '';
+
+      Object.keys(users).forEach(u => {
+        const l1 = document.createElement('label');
+        l1.innerHTML = `<input type="checkbox" value="${u}" onchange="updateDropdownText()"> ${u}`;
+        mainList.appendChild(l1);
+
+        const l2 = document.createElement('label');
+        l2.innerHTML = `<input type="checkbox" value="${u}" onchange="updateSocialDropdownText()"> ${u}`;
+        socialList.appendChild(l2);
+
+        const l3 = document.createElement('label');
+        l3.innerHTML = `<input type="checkbox" value="${u}" onchange="updateEditDropdownText()"> ${u}`;
+        editList.appendChild(l3);
+      });
+
+      updateDropdownText();
+      updateSocialDropdownText();
+      updateEditDropdownText();
+    }
+
+    function populateClientDropdowns() {
+      const taskCompanySelect = document.getElementById('task-company-select');
+      const editCompanySelect = document.getElementById('edit-task-company-select');
+
+      if (!taskCompanySelect || !editCompanySelect) return;
+
+      taskCompanySelect.innerHTML = '<option value="">Marka Seçiniz (İsteğe bağlı)</option>';
+      editCompanySelect.innerHTML = '<option value="">Marka Seçiniz (İsteğe bağlı)</option>';
+
+      Object.values(clients).forEach(client => {
+        const opt1 = document.createElement('option');
+        opt1.value = client.name;
+        opt1.textContent = client.name;
+        taskCompanySelect.appendChild(opt1);
+
+        const opt2 = document.createElement('option');
+        opt2.value = client.name;
+        opt2.textContent = client.name;
+        editCompanySelect.appendChild(opt2);
+      });
+    }
+
+    function updateDropdownText() {
+      const checkedBoxes = document.querySelectorAll('#assignee-checkbox-list input[type="checkbox"]:checked');
+      const selectedNames = Array.from(checkedBoxes).map(cb => cb.value);
+      document.getElementById('dropdown-btn-text').innerText = selectedNames.length === 0 ? 'Kişileri Etiketle (Seçiniz)' : selectedNames.join(', ');
+    }
+
+    function updateSocialDropdownText() {
+      const checkedBoxes = document.querySelectorAll('#social-assignee-checkbox-list input[type="checkbox"]:checked');
+      const selectedNames = Array.from(checkedBoxes).map(cb => cb.value);
+      document.getElementById('social-dropdown-btn-text').innerText = selectedNames.length === 0 ? 'Sorumluları Etiketle' : selectedNames.join(', ');
+    }
+
+    function updateEditDropdownText() {
+      const checkedBoxes = document.querySelectorAll('#edit-assignee-checkbox-list input[type="checkbox"]:checked');
+      const selectedNames = Array.from(checkedBoxes).map(cb => cb.value);
+      document.getElementById('edit-dropdown-btn-text').innerText = selectedNames.length === 0 ? 'Kişileri Etiketle' : selectedNames.join(', ');
+    }
+
+    function getSelectedAssignees(selector) {
+      const checkedBoxes = document.querySelectorAll(`${selector} input[type="checkbox"]:checked`);
+      return Array.from(checkedBoxes).map(cb => cb.value);
+    }
+
+    function createTask() {
+      const title = document.getElementById('task-title').value;
+      const company = document.getElementById('task-company-select').value;
+      const assignees = getSelectedAssignees('#assignee-checkbox-list');
+      const datetime = document.getElementById('task-datetime').value;
+      const description = document.getElementById('task-desc').value;
+
+      if (!title.trim()) {
+        alert('Çalışma adı zorunludur!');
+        return;
+      }
+
+      const newTask = {
+        id: Date.now().toString(),
+        title,
+        company: company || '',
+        assignees: assignees.length > 0 ? assignees : [currentUser],
+        description: description || '',
+        creator: currentUser,
+        datetime: datetime || null,
+        status: 'todo',
+        isSocialPost: false
+      };
+
+      tasks.push(newTask);
+      saveData();
+
+      assignees.forEach(u => {
+        if (u !== currentUser) sendNotification(`Yeni Görev Etiketlendi!`, `${currentUser} sizi "${title}" görevine etiketledi.`);
+      });
+
+      document.getElementById('task-title').value = '';
+      document.getElementById('task-company-select').value = '';
+      document.getElementById('task-desc').value = '';
+      document.getElementById('task-datetime').value = '';
+      document.querySelectorAll('#assignee-checkbox-list input[type="checkbox"]').forEach(cb => cb.checked = false);
+      updateDropdownText();
+    }
+
+    function renderTasks() {
+      ['todo', 'inprogress', 'revision', 'done'].forEach(col => {
+        document.getElementById(`col-${col}`).innerHTML = '';
+      });
+
+      const userTasks = tasks.filter(t => 
+        t.creator === currentUser || 
+        (t.assignees && t.assignees.includes(currentUser))
+      );
+
+      userTasks.forEach(task => {
+        const card = document.createElement('div');
+        card.className = 'task-card';
+        card.draggable = true;
+        card.ondragstart = (e) => e.dataTransfer.setData('text/plain', task.id);
+        
+        let badgesHTML = '';
+        if (task.assignees) {
+          task.assignees.forEach(u => {
+            badgesHTML += `<span class="user-badge" style="background:${getUserColor(u)}">${u}</span>`;
+          });
         }
 
-        function updateTexts() {
-            const t = translations[currentLang];
-            
-            // RTL Ayarı (Arapça için)
-            if (currentLang === 'ar') {
-                document.body.dir = 'rtl';
-            } else {
-                document.body.dir = 'ltr';
-            }
+        card.onclick = () => openTaskModal(task.id);
+        
+        card.innerHTML = `
+          ${task.company ? `<span class="company-tag">🏷️ ${task.company}</span>` : ''}
+          <h4>${task.title}</h4>
+          <div style="margin:4px 0;">${badgesHTML}</div>
+          ${task.datetime ? `<p style="color:var(--accent);">📅 ${new Date(task.datetime).toLocaleString('tr-TR')}</p>` : ''}
+          <span class="tag">${task.status.toUpperCase()}</span>
+        `;
 
-            document.getElementById('appTitle').innerText = t.title;
-            document.getElementById('guideTitle').innerText = t.guideTitle;
-            
-            for(let i=0; i<5; i++) {
-                document.getElementById('step'+(i+1)).innerHTML = t.steps[i];
-            }
-            
-            document.getElementById('noteText').innerHTML = t.note;
-            document.getElementById('uploadMain').innerText = t.uploadMain;
-            document.getElementById('uploadSub').innerText = t.uploadSub;
-            document.getElementById('loading').innerText = t.loading;
-            
-            document.getElementById('labelFollowers').innerText = t.labels[0];
-            document.getElementById('labelFollowing').innerText = t.labels[1];
-            document.getElementById('labelNotBack').innerText = t.labels[2];
-            
-            document.getElementById('btnNotBack').innerText = t.tabs[0];
-            document.getElementById('btnFans').innerText = t.tabs[1];
-            document.getElementById('btnAllFollowers').innerText = t.tabs[2];
-            document.getElementById('btnAllFollowing').innerText = t.tabs[3];
+        const targetCol = document.getElementById(`col-${task.status}`);
+        if (targetCol) targetCol.appendChild(card);
+      });
+    }
+
+    function allowDrop(ev) { ev.preventDefault(); }
+
+    function drop(ev, targetStatus) {
+      ev.preventDefault();
+      const taskId = ev.dataTransfer.getData('text/plain');
+      const taskIndex = tasks.findIndex(t => t.id === taskId);
+
+      if (taskIndex !== -1) {
+        if (targetStatus === 'done') {
+          const completedTask = tasks.splice(taskIndex, 1)[0];
+          completedTask.completedDate = new Date().toISOString();
+          archive.push(completedTask);
+          alert('Görev onaylandı ve Arşiv bölümüne aktarıldı.');
+        } else {
+          tasks[taskIndex].status = targetStatus;
         }
+        saveData();
+      }
+    }
 
-        // --- Dosya İşlemleri ---
-        dropZone.addEventListener('click', () => zipInput.click());
-        zipInput.addEventListener('change', (e) => handleFile(e.target.files[0]));
-        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
-        dropZone.addEventListener('dragleave', () => { dropZone.classList.remove('dragover'); });
-        dropZone.addEventListener('drop', (e) => {
-            e.preventDefault();
-            dropZone.classList.remove('dragover');
-            if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+    function renderCalendar() {
+      const calendarEl = document.getElementById('calendar');
+      if (calendarInstance) calendarInstance.destroy();
+
+      const userTasks = tasks.filter(t => t.datetime);
+
+      const taskEvents = userTasks.map(t => {
+        const primaryAssignee = t.assignees && t.assignees.length > 0 ? t.assignees[0] : t.creator;
+        const color = getUserColor(primaryAssignee);
+
+        return {
+          id: t.id,
+          title: `${t.company ? '['+t.company+'] ' : ''}${t.title} (${t.assignees ? t.assignees.join(', ') : t.creator})`,
+          start: t.datetime,
+          backgroundColor: color,
+          borderColor: color,
+          textColor: '#ffffff'
+        };
+      });
+
+      const holidayEvents = turkishHolidays.map((h, i) => ({
+        id: `holiday-${i}`,
+        title: h.title,
+        start: h.date,
+        allDay: true,
+        className: 'fc-event-holiday'
+      }));
+
+      const initialViewMode = window.innerWidth < 768 ? 'listWeek' : 'listMonth';
+
+      calendarInstance = new FullCalendar.Calendar(calendarEl, {
+        initialView: initialViewMode,
+        locale: 'tr',
+        headerToolbar: {
+          left: 'prev,next today',
+          center: 'title',
+          right: 'listWeek,dayGridMonth'
+        },
+        events: [...taskEvents, ...holidayEvents],
+        eventClick: function(info) {
+          if (info.event.id.startsWith('holiday-')) {
+            showModal(info.event.title, `<b>Tür:</b> Resmi / Dini Bayram veya Özel Gün<br><b>Tarih:</b> ${info.event.start.toLocaleDateString('tr-TR')}`);
+            return;
+          }
+          openTaskModal(info.event.id);
+        }
+      });
+      calendarInstance.render();
+    }
+
+    function openTaskModal(taskId) {
+      const task = tasks.find(t => t.id === taskId);
+      if (!task) return;
+
+      let badgesHTML = '';
+      if (task.assignees) {
+        task.assignees.forEach(u => {
+          badgesHTML += `<span class="user-badge" style="background:${getUserColor(u)}">${u}</span>`;
+        });
+      }
+
+      const descHTML = `
+        ${task.company ? `<b>Marka:</b> ${task.company}<br>` : ''}
+        <b>Etiketlenen Kişiler:</b> ${badgesHTML || 'Belirtilmedi'}<br>
+        <b>Oluşturan:</b> ${task.creator}<br>
+        <b>Tarih:</b> ${task.datetime ? new Date(task.datetime).toLocaleString('tr-TR') : 'Belirtilmedi'}<br>
+        <hr style="margin:10px 0; border:0; border-top:1px solid #e2e8f0;">
+        <b>Açıklama:</b><br>${task.description ? task.description.replace(/\n/g, '<br>') : 'Açıklama girilmemiş.'}
+      `;
+
+      document.getElementById('modal-title').innerText = task.title;
+      document.getElementById('modal-desc').innerHTML = descHTML;
+
+      const actionsDiv = document.getElementById('modal-actions');
+      actionsDiv.innerHTML = `
+        <button onclick="openEditModal('${task.id}')" style="background:var(--accent);">Düzenle</button>
+        <button onclick="deleteTask('${task.id}')" style="background:#ef4444;">Sil</button>
+        <button onclick="closeModal()" style="background:#64748b;">Kapat</button>
+      `;
+
+      document.getElementById('modal').style.display = 'flex';
+    }
+
+    function openEditModal(taskId) {
+      closeModal();
+      const task = tasks.find(t => t.id === taskId);
+      if (!task) return;
+
+      document.getElementById('edit-task-id').value = task.id;
+      document.getElementById('edit-task-title').value = task.title;
+      document.getElementById('edit-task-company-select').value = task.company || '';
+      document.getElementById('edit-task-datetime').value = task.datetime || '';
+      document.getElementById('edit-task-desc').value = task.description || '';
+
+      document.querySelectorAll('#edit-assignee-checkbox-list input[type="checkbox"]').forEach(cb => {
+        cb.checked = task.assignees && task.assignees.includes(cb.value);
+      });
+      updateEditDropdownText();
+
+      document.getElementById('edit-modal').style.display = 'flex';
+    }
+
+    function closeEditModal() {
+      document.getElementById('edit-modal').style.display = 'none';
+    }
+
+    function saveTaskEdit() {
+      const id = document.getElementById('edit-task-id').value;
+      const task = tasks.find(t => t.id === id);
+      if (!task) return;
+
+      const title = document.getElementById('edit-task-title').value;
+      if (!title.trim()) {
+        alert('Çalışma adı zorunludur!');
+        return;
+      }
+
+      task.title = title;
+      task.company = document.getElementById('edit-task-company-select').value;
+      task.assignees = getSelectedAssignees('#edit-assignee-checkbox-list');
+      task.datetime = document.getElementById('edit-task-datetime').value || null;
+      task.description = document.getElementById('edit-task-desc').value;
+
+      saveData();
+      closeEditModal();
+      alert('Görev başarıyla güncellendi.');
+    }
+
+    function deleteTask(taskId) {
+      if (confirm('Bu görevi silmek istediğinize emin misiniz?')) {
+        tasks = tasks.filter(t => t.id !== taskId);
+        saveData();
+        closeModal();
+      }
+    }
+
+    function renderClients() {
+      const tbody = document.getElementById('client-table-body');
+      tbody.innerHTML = '';
+
+      if (Object.keys(clients).length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3">Henüz marka eklenmemiş.</td></tr>';
+        return;
+      }
+
+      const isAdmin = currentUser && currentUser.toLowerCase() === 'zorbay';
+
+      Object.entries(clients).forEach(([id, client]) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><b>${client.name}</b></td>
+          <td>${client.contact || '-'}</td>
+          <td>
+            <button onclick="openClientSocialCalendar('${id}')" style="width: auto; padding: 4px 10px; font-size: 12px; background:var(--accent);">Takvim</button>
+            ${isAdmin ? `<button onclick="deleteClient('${id}')" style="width: auto; padding: 4px 10px; font-size: 12px; background: #ef4444;">Sil</button>` : ''}
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function addClient() {
+      const name = document.getElementById('client-name-input').value.trim();
+      const contact = document.getElementById('client-contact-input').value.trim();
+
+      if (!name) {
+        alert('Marka adı zorunludur!');
+        return;
+      }
+
+      const id = 'client_' + Date.now();
+      clients[id] = { id, name, contact };
+      saveClients();
+      document.getElementById('client-name-input').value = '';
+      document.getElementById('client-contact-input').value = '';
+      renderClients();
+    }
+
+    function deleteClient(id) {
+      if (!currentUser || currentUser.toLowerCase() !== 'zorbay') {
+        alert('Marka silme yetkisi yalnızca Admin kullanıcısına aittir!');
+        return;
+      }
+
+      const client = clients[id];
+      if (!client) return;
+
+      if (confirm(`"${client.name}" markasını ve bağlı tüm paylaşım takvimini silmek istediğinize emin misiniz?`)) {
+        tasks = tasks.filter(t => t.clientId !== id);
+        delete clients[id];
+        saveClients();
+        saveData();
+        renderClients();
+        if (activeClientId === id) {
+          document.getElementById('client-social-calendar-section').style.display = 'none';
+          activeClientId = null;
+        }
+      }
+    }
+
+    function openClientSocialCalendar(id) {
+      const client = clients[id];
+      if (!client) return;
+      activeClientId = id;
+
+      document.getElementById('selected-client-title').innerText = `📢 ${client.name} - Sosyal Medya Paylaşım Takvimi`;
+      document.getElementById('client-social-calendar-section').style.display = 'block';
+
+      renderClientCalendar(id);
+    }
+
+    function createSocialPost() {
+      if (!activeClientId) return;
+      const client = clients[activeClientId];
+
+      const title = document.getElementById('social-post-title').value;
+      const datetime = document.getElementById('social-post-date').value;
+      const assignees = getSelectedAssignees('#social-assignee-checkbox-list');
+      const description = document.getElementById('social-post-desc').value;
+
+      if (!title.trim() || !datetime) {
+        alert('Paylaşım başlığı ve tarihi zorunludur!');
+        return;
+      }
+
+      const newTask = {
+        id: Date.now().toString(),
+        title: `[Paylaşım] ${title}`,
+        company: client.name,
+        clientId: activeClientId,
+        assignees: assignees.length > 0 ? assignees : [currentUser],
+        description: description || '',
+        creator: currentUser,
+        datetime: datetime,
+        status: 'todo',
+        isSocialPost: true
+      };
+
+      tasks.push(newTask);
+      saveData();
+
+      assignees.forEach(u => {
+        if (u !== currentUser) sendNotification(`Paylaşım Görevi Etiketlendi!`, `${client.name} için "${title}" paylaşım görevine etiketlendiniz.`);
+      });
+
+      document.getElementById('social-post-title').value = '';
+      document.getElementById('social-post-date').value = '';
+      document.getElementById('social-post-desc').value = '';
+      document.querySelectorAll('#social-assignee-checkbox-list input[type="checkbox"]').forEach(cb => cb.checked = false);
+      updateSocialDropdownText();
+
+      renderClientCalendar(activeClientId);
+    }
+
+    function renderClientCalendar(clientId) {
+      const calendarEl = document.getElementById('client-calendar');
+      if (clientCalendarInstance) clientCalendarInstance.destroy();
+
+      const clientTasks = tasks.filter(t => t.clientId === clientId && t.datetime);
+      const events = clientTasks.map(t => ({
+        id: t.id,
+        title: `${t.title} (${t.assignees ? t.assignees.join(', ') : ''})`,
+        start: t.datetime,
+        backgroundColor: '#8b5cf6',
+        borderColor: '#7c3aed'
+      }));
+
+      clientCalendarInstance = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'dayGridMonth',
+        locale: 'tr',
+        headerToolbar: {
+          left: 'prev,next today',
+          center: 'title',
+          right: 'dayGridMonth,listMonth'
+        },
+        events: events,
+        eventClick: function(info) {
+          openTaskModal(info.event.id);
+        }
+      });
+      clientCalendarInstance.render();
+    }
+
+    function checkScheduledNotifications() {
+      if (!currentUser || Notification.permission !== 'granted') return;
+
+      const now = new Date();
+      const todayStr = now.toISOString().split('T')[0];
+
+      tasks.forEach(t => {
+        if (t.isSocialPost && t.datetime && t.assignees && t.assignees.includes(currentUser)) {
+          const postDateStr = t.datetime.split('T')[0];
+          const notifKey = `notif_post_${t.id}_${todayStr}`;
+          if (postDateStr === todayStr && !localStorage.getItem(notifKey)) {
+            sendNotification('📢 Bugünkü Sosyal Medya Paylaşımı!', `${t.company} için bugün paylaşılacak içerik: "${t.title}"`);
+            localStorage.setItem(notifKey, 'sent');
+          }
+        }
+      });
+
+      const dateIn2Days = new Date();
+      dateIn2Days.setDate(now.getDate() + 2);
+      const str2Days = dateIn2Days.toISOString().split('T')[0];
+
+      const dateIn7Days = new Date();
+      dateIn7Days.setDate(now.getDate() + 7);
+      const str7Days = dateIn7Days.toISOString().split('T')[0];
+
+      turkishHolidays.forEach(h => {
+        if (h.date === todayStr) {
+          const keyToday = `notif_holiday_today_${h.date}`;
+          if (!localStorage.getItem(keyToday)) {
+            sendNotification('🇹🇷 Bugün Özel Gün!', `${h.title}`);
+            localStorage.setItem(keyToday, 'sent');
+          }
+        }
+        if (h.date === str2Days) {
+          const key2 = `notif_holiday_2days_${h.date}`;
+          if (!localStorage.getItem(key2)) {
+            sendNotification('🗓️ Yaklaşan Özel Gün Hatırlatması!', `2 gün sonra: ${h.title}`);
+            localStorage.setItem(key2, 'sent');
+          }
+        }
+        if (h.date === str7Days) {
+          const key7 = `notif_holiday_7days_${h.date}`;
+          if (!localStorage.getItem(key7)) {
+            sendNotification('🗓️ 1 Hafta Kaldı!', `1 hafta sonra: ${h.title}`);
+            localStorage.setItem(key7, 'sent');
+          }
+        }
+      });
+    }
+
+    setInterval(checkScheduledNotifications, 600000);
+
+    function renderArchive() {
+      const archiveContainer = document.getElementById('archive-list');
+      archiveContainer.innerHTML = '';
+
+      if (archive.length === 0) {
+        archiveContainer.innerHTML = '<p>Henüz tamamlanmış görev yok.</p>';
+        return;
+      }
+
+      const groups = {};
+      archive.forEach(item => {
+        const date = new Date(item.completedDate);
+        const monthYear = date.toLocaleString('tr-TR', { month: 'long', year: 'numeric' });
+        if (!groups[monthYear]) groups[monthYear] = [];
+        groups[monthYear].push(item);
+      });
+
+      for (const [month, items] of Object.entries(groups)) {
+        const monthDiv = document.createElement('div');
+        monthDiv.className = 'archive-month';
+        const pdfContainerId = `pdf-content-${month.replace(/\s+/g, '-')}`;
+        
+        let tableHTML = `
+          <div id="${pdfContainerId}">
+            <div class="archive-month-header">
+              <h4>${month} Tamamlanmış Görev Listesi</h4>
+              <button onclick="exportPDF('${pdfContainerId}', '${month}')">Tamamlanmış Görev Listesi (PDF İndir)</button>
+            </div>
+            <div class="table-responsive">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Çalışma Adı</th>
+                    <th>Marka</th>
+                    <th>Sorumlular</th>
+                    <th>Oluşturan</th>
+                    <th>Tamamlanma Tarihi</th>
+                  </tr>
+                </thead>
+                <tbody>
+        `;
+
+        items.forEach(i => {
+          const names = i.assignees ? i.assignees.join(', ') : i.assignee || 'Belirtilmedi';
+          tableHTML += `
+            <tr>
+              <td>${i.title}</td>
+              <td>${i.company || '-'}</td>
+              <td>${names}</td>
+              <td>${i.creator}</td>
+              <td>${new Date(i.completedDate).toLocaleDateString('tr-TR')}</td>
+            </tr>
+          `;
         });
 
-        async function handleFile(file) {
-            if (!file) return;
+        tableHTML += `
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        monthDiv.innerHTML = tableHTML;
+        archiveContainer.appendChild(monthDiv);
+      }
+    }
 
-            followersSet.clear();
-            followingSet.clear();
-            document.getElementById('loading').style.display = 'block';
-            document.getElementById('results-container').style.display = 'none';
+    function renderAdminPanel() {
+      const tbody = document.getElementById('user-table-body');
+      tbody.innerHTML = '';
 
-            const zip = new JSZip();
+      Object.entries(users).forEach(([username, password]) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><b>${username}</b> ${username.toLowerCase() === 'zorbay' ? '(Admin)' : ''}</td>
+          <td><input type="password" value="${password}" id="pass-input-${username}" style="width: 140px; padding: 4px;"></td>
+          <td>
+            <button onclick="updateUserPassword('${username}')" style="width: auto; padding: 4px 8px; font-size: 12px;">Güncelle</button>
+            ${username.toLowerCase() !== 'zorbay' ? `<button onclick="deleteUser('${username}')" style="width: auto; padding: 4px 8px; font-size: 12px; background: #ef4444;">Sil</button>` : ''}
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
 
-            try {
-                const contents = await zip.loadAsync(file);
-                let followersHtml = "";
-                let followingHtml = "";
+    function addUser() {
+      const username = document.getElementById('new-user-name').value.trim();
+      const password = document.getElementById('new-user-pass').value.trim();
 
-                for (const [relativePath, zipEntry] of Object.entries(contents.files)) {
-                    if (zipEntry.name.match(/followers_1\.html$/i) || zipEntry.name.match(/followers\.html$/i)) {
-                        followersHtml = await zipEntry.async("string");
-                    }
-                    if (zipEntry.name.match(/following\.html$/i)) {
-                        followingHtml = await zipEntry.async("string");
-                    }
-                }
+      if (!username || !password) {
+        alert('Kullanıcı adı ve şifre boş bırakılamaz!');
+        return;
+      }
 
-                if (!followersHtml || !followingHtml) {
-                    alert(translations[currentLang].alertNoFile);
-                    document.getElementById('loading').style.display = 'none';
-                    return;
-                }
+      users[username] = password;
+      saveUsers();
+      document.getElementById('new-user-name').value = '';
+      document.getElementById('new-user-pass').value = '';
+      alert(`${username} kullanıcısı kaydedildi/güncellendi.`);
+    }
 
-                followersSet = extractUsers(followersHtml);
-                followingSet = extractUsers(followingHtml);
-                calculateAndRender();
+    function updateUserPassword(username) {
+      const newPass = document.getElementById(`pass-input-${username}`).value.trim();
+      if (!newPass) {
+        alert('Şifre boş bırakılamaz!');
+        return;
+      }
+      users[username] = newPass;
+      saveUsers();
+      alert(`${username} kullanıcısının şifresi güncellendi.`);
+    }
 
-                document.getElementById('loading').style.display = 'none';
-                document.getElementById('results-container').style.display = 'block';
-                document.getElementById('results-container').scrollIntoView({ behavior: 'smooth' });
+    function deleteUser(username) {
+      if (confirm(`${username} kullanıcısını silmek istediğinize emin misiniz?`)) {
+        delete users[username];
+        saveUsers();
+      }
+    }
 
-            } catch (err) {
-                console.error(err);
-                alert(translations[currentLang].alertError);
-                document.getElementById('loading').style.display = 'none';
-            }
-        }
+    function exportPDF(elementId, monthName) {
+      const element = document.getElementById(elementId);
+      const btn = element.querySelector('button');
+      if (btn) btn.style.display = 'none';
 
-        function extractUsers(htmlString) {
-            const parser = new DOMParser();
-            const doc = parser.parseFromString(htmlString, 'text/html');
-            const links = doc.querySelectorAll('a');
-            const users = new Set();
+      const opt = {
+        margin:       10,
+        filename:     `${monthName}_Tamamlanmis_Gorev_Listesi.pdf`,
+        image:        { type: 'jpeg', quality: 0.98 },
+        html2canvas:  { scale: 2 },
+        jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
 
-            links.forEach(link => {
-                const href = link.href;
-                const match = href.match(/instagram\.com\/(?:_u\/)?([a-zA-Z0-9_.]+)/);
-                if (match && match[1]) {
-                    const username = match[1];
-                    if (username !== "instagram.com" && username !== "www.instagram.com") {
-                        users.add(username);
-                    }
-                }
-            });
-            return users;
-        }
+      html2pdf().set(opt).from(element).save().then(() => {
+        if (btn) btn.style.display = 'inline-block';
+      });
+    }
 
-        function calculateAndRender() {
-            const notFollowingBack = []; 
-            const fans = []; 
+    function saveData() {
+      db.ref('tasks').set(tasks);
+      db.ref('archive').set(archive);
+    }
 
-            followingSet.forEach(user => {
-                if (!followersSet.has(user)) notFollowingBack.push(user);
-            });
+    function saveUsers() {
+      db.ref('users').set(users);
+    }
 
-            followersSet.forEach(user => {
-                if (!followingSet.has(user)) fans.push(user);
-            });
+    function saveUserColors() {
+      db.ref('userColors').set(userColors);
+    }
 
-            document.getElementById('stat-followers').innerText = followersSet.size;
-            document.getElementById('stat-following').innerText = followingSet.size;
-            document.getElementById('stat-not-back').innerText = notFollowingBack.length;
+    function saveClients() {
+      db.ref('clients').set(clients);
+    }
 
-            renderList('ul-notBack', notFollowingBack);
-            renderList('ul-fans', fans);
-            renderList('ul-allFollowers', Array.from(followersSet));
-            renderList('ul-allFollowing', Array.from(followingSet));
-        }
+    function sendNotification(title, body) {
+      if (Notification.permission === 'granted') {
+        new Notification(title, { body });
+      }
+    }
 
-        function renderList(elementId, usersArray) {
-            const ul = document.getElementById(elementId);
-            ul.innerHTML = '';
-            
-            if(usersArray.length === 0) {
-                ul.innerHTML = `<li style="padding:20px; text-align:center; color:#999;">${translations[currentLang].empty}</li>`;
-                return;
-            }
+    function showModal(title, desc) {
+      document.getElementById('modal-title').innerText = title;
+      document.getElementById('modal-desc').innerHTML = desc;
+      document.getElementById('modal-actions').innerHTML = `<button onclick="closeModal()">Kapat</button>`;
+      document.getElementById('modal').style.display = 'flex';
+    }
 
-            usersArray.forEach((user, index) => {
-                const li = document.createElement('li');
-                li.className = 'user-item';
-                li.innerHTML = `
-                    <div class="user-info">
-                        <span class="user-index">${index + 1}.</span>
-                        <span class="user-name">${user}</span>
-                    </div>
-                    <a href="https://instagram.com/${user}" target="_blank" class="profile-btn">${translations[currentLang].profileBtn}</a>
-                `;
-                ul.appendChild(li);
-            });
-        }
-
-        function showTab(tabName) {
-            ['notBack', 'fans', 'allFollowers', 'allFollowing'].forEach(id => {
-                document.getElementById('list-' + id).style.display = 'none';
-            });
-            
-            const buttons = document.querySelectorAll('.tab-btn');
-            buttons.forEach(btn => btn.classList.remove('active'));
-
-            document.getElementById('list-' + tabName).style.display = 'block';
-            
-            if(tabName === 'notBack') document.getElementById('btnNotBack').classList.add('active');
-            if(tabName === 'fans') document.getElementById('btnFans').classList.add('active');
-            if(tabName === 'allFollowers') document.getElementById('btnAllFollowers').classList.add('active');
-            if(tabName === 'allFollowing') document.getElementById('btnAllFollowing').classList.add('active');
-        }
-    </script>
+    function closeModal() {
+      document.getElementById('modal').style.display = 'none';
+    }
+  </script>
 </body>
 </html>
